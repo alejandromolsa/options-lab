@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>options-lab</title>
+<link rel="icon" href="/icon.svg">
+<link rel="stylesheet" href="/style.css">
+<script src="/app.js" type="module"></script>
+</head>
+<body>
+<nav class="nav" aria-label="Main">
+  <span class="brand"><img src="/icon.svg" alt="" width="32" height="32">options-lab</span>
+  <a href="#home"><svg viewBox="0 0 24 24"><path d="M4 17l5-6 4 3 7-8"/><path d="M4 21h16"/></svg>Backtest</a>
+  <a href="#trade"><svg viewBox="0 0 24 24"><path d="M7 4v14m0 0l-3-3m3 3l3-3M17 20V6m0 0l-3 3m3-3l3 3"/></svg>Trade</a>
+  <a href="#price"><svg viewBox="0 0 24 24"><path d="M3 16h8l9-9"/><circle cx="11" cy="16" r="2"/></svg>Pricer</a>
+  <span class="note">Simulated money only.<br>Not investment advice.</span>
+</nav>
+
+<main>
+  <p id="error" class="error" role="alert" hidden></p>
+
+  <section id="home" aria-label="Backtest" hidden>
+    <div class="hero">
+      <div class="chips" id="strategies" role="group" aria-label="Strategy"></div>
+      <p class="label" id="hero-label"></p>
+      <h1 class="money" id="balance">&nbsp;</h1>
+      <p class="under"><span class="pill" id="change"></span> <span id="period"></span></p>
+      <div class="actions">
+        <button id="shuffle"><i><svg viewBox="0 0 24 24"><path d="M3 7h4l9 10h5m0 0l-3-3m3 3l-3 3M3 17h4l3-3.3M13 10l3-3h5m0 0l-3-3m3 3l-3 3"/></svg></i>New prices</button>
+        <button id="edit-cash"><i><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></i>Set cash</button>
+        <button id="to-trade"><i><svg viewBox="0 0 24 24"><path d="M5 12h14m0 0l-5-5m5 5l-5 5"/></svg></i>Trade it</button>
+        <button id="to-table" aria-pressed="false"><i><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></i>Table</button>
+      </div>
+      <div class="legend"><span><b class="key"></b><span id="legend-name"></span></span><span><b class="key ref"></b>Shares only</span></div>
+      <div id="equity" class="chart"></div>
+      <div id="equity-table" class="table" hidden></div>
+      <div class="segments" id="ranges" role="group" aria-label="Period"></div>
+    </div>
+    <p class="banner" id="source"></p>
+    <div class="tiles" id="stats"></div>
+    <div class="columns">
+      <div class="card"><h2>Strategies</h2><div id="compare"></div></div>
+      <div class="card"><h2>Activity</h2><div id="activity"></div><button class="more" id="more" hidden>Show all</button></div>
+    </div>
+  </section>
+
+  <section id="trade" aria-label="Trade" hidden>
+    <div class="hero plain">
+      <p class="label">Simulated account</p>
+      <p class="money" id="paper-equity">&nbsp;</p>
+      <p class="under" id="paper-cash"></p>
+    </div>
+    <div class="columns">
+      <form class="card" id="order">
+        <h2>Open a strategy</h2>
+        <div id="pick" class="pick" role="radiogroup" aria-label="Strategy"></div>
+        <label class="field">Contracts per leg<input name="units" type="number" min="1" max="1000" value="1" required></label>
+        <label class="field">Days to expiry<input name="days" type="number" min="7" max="365" value="30" required></label>
+        <button class="primary">Review orders</button>
+      </form>
+      <div>
+        <div class="card"><h2>Positions</h2><div id="positions"></div></div>
+        <div class="card"><h2>Orders</h2><div id="orders"></div><button class="more" id="reset">Reset account</button></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="price" aria-label="Pricer" hidden>
+    <div class="hero plain">
+      <p class="label">Option price per share</p>
+      <p class="money" id="option-price">&nbsp;</p>
+      <p class="under" id="option-under"></p>
+    </div>
+    <div class="columns">
+      <form class="card" id="pricer">
+        <div class="segments" id="kind" role="group" aria-label="Option type"></div>
+        <div id="sliders"></div>
+      </form>
+      <div>
+        <div class="card"><h2>Profit at expiry, buying 1 contract</h2><div id="payoff" class="chart small"></div></div>
+        <div class="tiles" id="greeks"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<dialog id="sheet" aria-labelledby="sheet-title">
+  <h2 id="sheet-title"></h2>
+  <div id="sheet-body"></div>
+</dialog>
+</body>
+</html>

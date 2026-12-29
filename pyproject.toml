@@ -15,9 +15,13 @@ dev = ["pytest>=8"]
 [project.scripts]
 options-lab = "options_lab.cli:main"
 options-paper = "options_lab.paper:main"
+options-web = "options_lab.web.server:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+"options_lab.web" = ["static/*"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]
