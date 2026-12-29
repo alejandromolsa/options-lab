@@ -105,7 +105,7 @@ def main(argv=None):
     a = p.parse_args(argv)
     try:
         server = make_server(a.port, load_csv(a.csv) if a.csv else None)
-    except OSError as e:
+    except (OSError, ValueError) as e:
         raise SystemExit(f"error: {e}")
     url = f"http://127.0.0.1:{server.server_port}"
     print(f"options-lab is running at {url} (press Ctrl+C to stop)")

@@ -330,7 +330,13 @@ $("edit-cash").onclick = () => {
   form.onsubmit = (e) => { e.preventDefault(); state.cash = +input.value; $("sheet").close(); attempt(loadBacktest); };
   openSheet("Set starting cash", form);
 };
-$("order").onsubmit = (e) => { e.preventDefault(); attempt(() => review(e)); };
+$("order").onsubmit = async (e) => {
+  e.preventDefault();
+  const button = $("order").querySelector(".primary");
+  button.disabled = true;  // one plan at a time, so the sheet shows the one the server holds
+  await attempt(() => review(e));
+  button.disabled = false;
+};
 $("reset").onclick = () => {
   const yes = el("button", { type: "button", className: "primary", onclick: () => { $("sheet").close(); attempt(async () => drawPaper(await api("paper/reset", {}))); } }, "Reset account");
   openSheet("Reset the simulated account?", el("p", {}, "This clears its positions and orders and starts again with $100,000."), yes, closeButton());

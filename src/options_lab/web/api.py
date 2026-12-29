@@ -25,6 +25,13 @@ def number(params, name, default, low, high):
     return value
 
 
+def whole(params, name, default, low, high):
+    value = number(params, name, default, low, high)
+    if value != int(value):
+        raise ValueError(f"{name} must be a whole number")
+    return int(value)
+
+
 def choice(params, name, options, default=None):
     value = params.get(name, default)
     if not isinstance(value, str) or value not in options:
@@ -34,13 +41,15 @@ def choice(params, name, options, default=None):
 
 class Api:
     def __init__(self, bars=None):
+        if bars is not None and not bars:
+            raise ValueError("the CSV file has no prices")
         self.bars = bars  # None: made-up prices, which change with the seed
         self._plan_ids = count(1)
         self.reset()
 
     def backtest(self, params):
         """Run every strategy once, then measure the chosen range of that run."""
-        seed = int(number(params, "seed", 7, 0, 1_000_000))
+        seed = whole(params, "seed", 7, 0, 1_000_000)
         config = Config(cash=number(params, "cash", 100_000, 1_000, 100_000_000))
         days = RANGES[choice(params, "range", RANGES, "all")]
         bars = self.bars or synthetic(seed=seed)
@@ -97,8 +106,8 @@ class Api:
     def plan(self, params):
         """Work out the orders and remember them. Only a remembered plan can be sent."""
         name = choice(params, "strategy", STRATEGIES)
-        units = int(number(params, "units", 1, 1, 1_000))
-        days = int(number(params, "days", 30, 7, 365))
+        units = whole(params, "units", 1, 1, 1_000)
+        days = whole(params, "days", 30, 7, 365)
         requests = plan(self.broker, STRATEGIES[name], SYMBOL, units, days,
                         today=self.broker.today)
         self.pending = (str(next(self._plan_ids)), requests)

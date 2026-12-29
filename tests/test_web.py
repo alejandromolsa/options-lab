@@ -63,6 +63,17 @@ def test_reviewed_orders_can_be_sent_once(name):
         api.submit({"id": reviewed["id"]})
 
 
+@pytest.mark.parametrize("params", [{"units": 1.9}, {"days": "7.9"}])
+def test_plan_needs_whole_numbers(params):
+    with pytest.raises(ValueError, match="whole number"):
+        Api().plan({"strategy": "collar", **params})
+
+
+def test_empty_csv_is_refused():
+    with pytest.raises(ValueError, match="no prices"):
+        Api([])
+
+
 def test_order_history_shows_the_cash_that_moved():
     api = Api()
     reviewed = api.plan({"strategy": "covered-call"})
