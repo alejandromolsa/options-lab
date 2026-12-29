@@ -63,3 +63,7 @@ Strategies and `options-paper` then work with it unchanged.
 - Portfolio-level Greeks and an HTML report
 
 For learning and research. Not investment advice.
+
+## License
+
+[MIT](LICENSE)
