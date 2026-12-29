@@ -20,6 +20,22 @@ money only.
 The CSV needs `date,close` columns, with ISO dates, oldest first. Without a CSV,
 the program generates random prices, which say nothing about real performance.
 
+## Visual interface
+
+    options-web
+    options-web --csv prices.csv
+
+This opens a page in your browser, served only on your computer. It works on
+wide and narrow screens, in light and dark mode, and has three parts:
+
+- **Backtest**: balance over time, results and trades for each strategy
+- **Trade**: review and send orders to the offline simulated broker
+- **Pricer**: option price, Greeks and profit at expiry
+
+The simulated account is cleared when you stop the program. The interface never
+connects to Alpaca. Its design, icons and code are original, with no third-party
+assets.
+
 ## Paper trading
 
 Try it offline, with made-up prices:
