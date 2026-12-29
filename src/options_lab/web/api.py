@@ -18,7 +18,7 @@ def number(params, name, default, low, high):
     """Read a finite number inside [low, high]."""
     try:
         value = float(params.get(name, default))
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         raise ValueError(f"{name} must be a number") from None
     if not math.isfinite(value) or not low <= value <= high:
         raise ValueError(f"{name} must be between {low:,} and {high:,}")
@@ -87,7 +87,7 @@ class Api:
         account = self.broker.account()
         positions = []
         for p in self.broker.positions():
-            size = MULTIPLIER if isinstance(p.instrument, Option) else 1
+            size = _size(p.instrument)
             positions.append({**_instrument(p.instrument), "quantity": int(p.quantity),
                               "value": float(self.broker.quote(p.instrument).mid * p.quantity * size)})
         return {"symbol": SYMBOL, "spot": self.broker.prices[SYMBOL],
@@ -108,7 +108,7 @@ class Api:
         if self.pending is None or params.get("id") != self.pending[0]:
             raise ValueError("these orders are out of date, so review them again")
         (_, requests), self.pending = self.pending, None
-        done = [{**_request(o.request), "status": o.status.value}
+        done = [{**_request(o.request), "cash": _filled_cash(o), "status": o.status.value}
                 for o in execute(self.broker, requests, wait=0)]
         self.orders += done
         return {"sent": done, "planned": len(requests), "paper": self.paper()}
@@ -125,10 +125,22 @@ def _instrument(i):
     return {"type": "shares", "symbol": i.symbol}
 
 
+def _size(instrument):
+    return MULTIPLIER if isinstance(instrument, Option) else 1
+
+
+def _filled_cash(order):
+    """Cash that really moved. Zero when nothing filled."""
+    if not order.filled or order.average_price is None:
+        return 0.0
+    sign = -1 if order.request.quantity > 0 else 1
+    return float(sign * order.filled * order.average_price * _size(order.request.instrument))
+
+
 def _request(r):
-    size = MULTIPLIER if isinstance(r.instrument, Option) else 1
+    """The order as reviewed, with cash estimated from its limit."""
     return {**_instrument(r.instrument), "quantity": r.quantity, "limit": float(r.limit),
-            "cash": float(-r.limit * r.quantity * size)}
+            "cash": float(-r.limit * r.quantity * _size(r.instrument))}
 
 
 def _trade(trade):

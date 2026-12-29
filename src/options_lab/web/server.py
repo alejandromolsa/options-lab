@@ -55,7 +55,10 @@ class Handler(BaseHTTPRequestHandler):
     def _local(self):
         """Refuse other host names, so a website cannot reach this server through DNS."""
         port = self.server.server_port
-        if self.headers.get("Host") in (f"127.0.0.1:{port}", f"localhost:{port}"):
+        allowed = {f"127.0.0.1:{port}", f"localhost:{port}"}
+        if port == 80:  # browsers leave out the default port
+            allowed |= {"127.0.0.1", "localhost"}
+        if self.headers.get("Host") in allowed:
             return True
         self._json(403, {"error": "open this page through 127.0.0.1"})
         return False

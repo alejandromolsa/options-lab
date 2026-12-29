@@ -1,6 +1,8 @@
 import json
+from decimal import Decimal
 from http.client import HTTPConnection
 from threading import Thread
+from types import SimpleNamespace
 
 import pytest
 
@@ -8,7 +10,7 @@ from options_lab.backtest import run
 from options_lab.data import synthetic
 from options_lab.strategies import STRATEGIES
 from options_lab.web.api import Api
-from options_lab.web.server import make_server
+from options_lab.web.server import Handler, make_server
 
 
 @pytest.fixture
@@ -42,7 +44,8 @@ def test_range_only_shortens_the_view():
     assert a[-len(b):] == b
 
 
-@pytest.mark.parametrize("params", [{"cash": "nan"}, {"cash": "-1"}, {"seed": "x"}, {"range": "2w"}])
+@pytest.mark.parametrize("params", [{"cash": "nan"}, {"cash": "-1"}, {"seed": "x"}, {"range": "2w"},
+                                    {"cash": 10**400}])
 def test_bad_backtest_input(params):
     with pytest.raises(ValueError):
         Api().backtest(params)
@@ -58,6 +61,33 @@ def test_reviewed_orders_can_be_sent_once(name):
     assert len(result["sent"]) == len(reviewed["orders"]) == len(result["paper"]["positions"])
     with pytest.raises(ValueError):
         api.submit({"id": reviewed["id"]})
+
+
+def test_order_history_shows_the_cash_that_moved():
+    api = Api()
+    reviewed = api.plan({"strategy": "covered-call"})
+    api.broker.prices["SPY"] = 499.0  # cheaper than the reviewed limit
+    before = api.paper()["cash"]
+    sent = api.submit({"id": reviewed["id"]})["sent"]
+    assert sent[0]["status"] == "filled" and sent[0]["cash"] > reviewed["orders"][0]["cash"]
+    assert sum(o["cash"] for o in sent) == pytest.approx(api.paper()["cash"] - before)
+
+
+def test_rejected_order_moves_no_cash():
+    api = Api()
+    reviewed = api.plan({"strategy": "covered-call"})
+    api.broker.cash = Decimal(0)
+    sent = api.submit({"id": reviewed["id"]})["sent"]
+    assert [(o["status"], o["cash"]) for o in sent] == [("rejected", 0)]
+
+
+@pytest.mark.parametrize("port, host, allowed", [
+    (80, "localhost", True), (80, "127.0.0.1", True), (80, "evil.example", False),
+    (8000, "localhost", False), (8000, "localhost:8000", True)])
+def test_host_without_a_port_only_works_on_port_80(port, host, allowed):
+    request = SimpleNamespace(server=SimpleNamespace(server_port=port), headers={"Host": host},
+                              _json=lambda *_: None)
+    assert Handler._local(request) is allowed
 
 
 def test_server_pages_and_errors(server):

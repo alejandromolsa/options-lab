@@ -132,7 +132,8 @@ function chart(box, { series, x, label, tip, zero = false, area = true }) {
   };
 }
 function niceTicks(low, high) {
-  const raw = (high - low || Math.abs(high) || 1) / 4, power = 10 ** Math.floor(Math.log10(raw));
+  if (low === high) { const room = Math.abs(low) * 0.01 || 1; low -= room; high += room; }  // flat data
+  const raw = (high - low) / 4, power = 10 ** Math.floor(Math.log10(raw));
   const step = [1, 2, 2.5, 5, 10].map((m) => m * power).find((s) => s >= raw);
   const ticks = [];
   for (let k = Math.floor(low / step); k <= Math.ceil(high / step); k++) ticks.push(k * step);
@@ -141,11 +142,24 @@ function niceTicks(low, high) {
 const compact = (v) => (v < 0 ? "−$" : "$") + new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 }).format(Math.abs(v));
 
 /* Backtest */
+let shownRange = state.range, backtestRequest = 0;  // the range that data covers
 async function loadBacktest() {
+  const id = ++backtestRequest, range = state.range;
   $("home").ariaBusy = "true";
-  data = await api("backtest?" + new URLSearchParams({ seed: state.seed, cash: state.cash, range: state.range }));
-  $("home").ariaBusy = "false";
-  drawBacktest();
+  try {
+    const result = await api("backtest?" + new URLSearchParams({ seed: state.seed, cash: state.cash, range }));
+    if (id !== backtestRequest) return;
+    data = result;
+    shownRange = range;
+    drawBacktest();
+  } catch (e) {
+    if (id !== backtestRequest) return;
+    state.range = shownRange;
+    for (const b of $("ranges").children) b.ariaPressed = String(b.textContent === RANGES[shownRange]);
+    throw e;
+  } finally {
+    if (id === backtestRequest) $("home").ariaBusy = "false";
+  }
 }
 function drawBacktest() {
   if (!data) return;
@@ -155,7 +169,7 @@ function drawBacktest() {
   bigMoney($("balance"), s.equity.at(-1));
   $("change").textContent = `${s.return > 0 ? "▲" : s.return < 0 ? "▼" : ""} ${percent(s.return)}`;
   $("change").className = "pill " + (s.return > 0 ? "up" : s.return < 0 ? "down" : "");
-  $("period").textContent = PERIOD[state.range];
+  $("period").textContent = PERIOD[shownRange];
   $("legend-name").textContent = name;
   $("source").textContent = data.synthetic
     ? `These prices are made up (set ${data.seed}). They say nothing about real performance.`
